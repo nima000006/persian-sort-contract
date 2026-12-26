@@ -1,0 +1,13 @@
+import { readFile, writeFile } from 'node:fs/promises';
+const htmlPath = new URL('../dist/index.html', import.meta.url);
+let html = await readFile(htmlPath, 'utf8');
+const js = html.match(/<script type="module" crossorigin src="([^"]+)"><\/script>/);
+const css = html.match(/<link rel="stylesheet" crossorigin href="([^"]+)">/);
+if (!js || !css) throw new Error('Expected Vite JS/CSS assets not found');
+const asset = path => new URL('../dist/' + path.replace(/^\.?\//,''), import.meta.url);
+const script = (await readFile(asset(js[1]),'utf8')).replace(/<\/script/gi,'<\\/script');
+const styles = await readFile(asset(css[1]),'utf8');
+html = html.replace(js[0], () => '<script type="module">' + script + '</script>');
+html = html.replace(css[0], () => '<style>' + styles + '</style>');
+await writeFile(new URL('../dist/persian-sort-contract.html',import.meta.url), html);
+console.log('Standalone file: dist/persian-sort-contract.html');
